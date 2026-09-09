@@ -5,9 +5,10 @@
 - Single-page HTML tool for generating ad aggregation JSON; it does not dispatch configuration to production.
 - Supports mediation platforms: `ADMOB`, `MAX`, `XCOLOR`, `TOPON`.
 - Supports ad types: `rewarded`, `interstitial`, `Audio`, `appopen`, `native`, `banner`.
-- Supports `MULTI_MEDIATION`, `SINGLE`, and `FORMAT_AUCTION` strategy modes (without `formats`/`scenes` editors).
+- Supports `MULTI_MEDIATION`, `SINGLE`, and `FORMAT_AUCTION` strategy modes; `FORMAT_AUCTION` includes editable root `formats` with Rewarded/Interstitial defaults and optional App Open.
+- Supports optional root `preload` configuration with `onInit`, `afterShow`, `foregroundOnly`, `retryOnFail`, and selectable full-screen `formats`; the default values match the SDK document.
 - Supports importing either a local JSON file or a pasted JSON string, editing the parsed values, and exporting JSON.
-- Empty values and empty arrays are omitted from exported JSON; intentionally enabled XColor sources with no credential fields are retained as `{}`.
+- Empty values and empty arrays are omitted from exported JSON except meaningful `preload.formats`/root `formats` empty arrays; intentionally enabled XColor sources with no credential fields are retained as `{}`.
 - Enabled mediation platforms require App ID/App Key as applicable and App Open, Rewarded, and Interstitial ad unit IDs before export.
 - Platform cards are ordered by priority descending; dragging a card updates its priority between adjacent cards.
 

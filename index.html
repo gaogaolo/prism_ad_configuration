@@ -265,6 +265,57 @@
       color: var(--muted)
     }
 
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px
+    }
+
+    .choice {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      background: #fbfcfb;
+      color: var(--ink)
+    }
+
+    .choice input {
+      accent-color: var(--teal);
+      width: 15px;
+      height: 15px
+    }
+
+    .choice small {
+      color: var(--muted);
+      margin-left: auto
+    }
+
+    .format-row {
+      display: grid;
+      grid-template-columns: 24px 1fr 120px;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px
+    }
+
+    .format-row input[type="checkbox"] {
+      accent-color: var(--teal);
+      width: 15px;
+      height: 15px
+    }
+
+    .format-row input[type="number"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #fbfcfb;
+      border-radius: 7px;
+      padding: 8px 9px;
+      outline: 0
+    }
+
     .section {
       border-bottom: 1px solid var(--line);
       padding: 19px 20px
@@ -592,7 +643,8 @@
       }
 
       .row,
-      .platforms {
+      .platforms,
+      .choice-grid {
         grid-template-columns: 1fr
       }
 
@@ -692,6 +744,34 @@
             <div class="section">
               <div class="section-title">
                 <div>
+                  <h3>全屏预加载</h3><span>可选输出根级 preload；未开启时不生成该字段</span>
+                </div><button class="switch" id="preloadSwitch"><i></i></button>
+              </div>
+              <div id="preloadForm" style="display:none">
+                <div class="choice-grid">
+                  <label class="choice"><input id="preloadOnInit" type="checkbox" checked><span>初始化时预加载</span><small>onInit</small></label>
+                  <label class="choice"><input id="preloadAfterShow" type="checkbox" checked><span>展示后补货</span><small>afterShow</small></label>
+                  <label class="choice"><input id="preloadForegroundOnly" type="checkbox" checked><span>仅前台初始化预加载</span><small>foregroundOnly</small></label>
+                  <label class="choice"><input id="preloadRetryOnFail" type="checkbox" checked><span>失败后自动重试</span><small>retryOnFail</small></label>
+                </div>
+                <div class="field" style="margin-top:12px"><label>预加载广告类型</label><div class="choice-grid">
+                  <label class="choice"><input class="preload-format" type="checkbox" value="APP_OPEN" checked><span>App Open</span></label>
+                  <label class="choice"><input class="preload-format" type="checkbox" value="REWARD" checked><span>Rewarded</span></label>
+                  <label class="choice"><input class="preload-format" type="checkbox" value="INTERSTITIAL" checked><span>Interstitial</span></label>
+                </div></div>
+              </div>
+            </div>
+            <div class="section" id="formatSection" style="display:none">
+              <div class="section-title">
+                <div>
+                  <h3>类型竞价格式</h3><span>FORMAT_AUCTION 默认启用 Rewarded 与 Interstitial，可调整优先级</span>
+                </div>
+              </div>
+              <div id="formatForm"></div>
+            </div>
+            <div class="section">
+              <div class="section-title">
+                <div>
                   <h3>聚合平台</h3><span>优先级数字越大越优先；关闭的平台不参与生成</span>
                 </div>
               </div>
@@ -786,7 +866,8 @@
   </div>
   <script>
     const TYPES = [['APP_OPEN', 'App Open', 'appopen'], ['REWARD', 'Rewarded', 'rewarded'], ['INTERSTITIAL', 'Interstitial', 'interstitial'], ['AUDIO', 'Audio', 'audio'], ['NATIVE', 'Native', 'native'], ['BANNER', 'Banner', 'banner']], UNIT_TYPES = TYPES.filter(t => t[0] !== 'AUDIO'), PLATFORMS = [['ADMOB', 'AdMob', 'A', 'adm'], ['MAX', 'MAX', 'M', 'max'], ['XCOLOR', 'XColor', 'X', 'xc'], ['TOPON', 'TopOn', 'T', 'topon']], SOURCES = [['admob', 'AdMob', 'appId'], ['applovin', 'AppLovin', 'appId'], ['bigo', 'BIGO', 'appId'], ['mobvista', 'Mobvista', 'appId|appkey'], ['fyber', 'Fyber', 'appId'], ['appluck', 'Appluck', ''], ['okspin', 'Okspin', ''], ['monetrix', 'Monetrix', 'appId'], ['gameluck', 'Gameluck', '']];
-    const state = {platforms: {ADMOB: {on: false, priority: '', appId: ''}, MAX: {on: false, priority: '', appId: ''}, XCOLOR: {on: false, priority: ''}, TOPON: {on: false, priority: '', appId: '', appKey: ''}}, platformOrder: ['ADMOB','MAX','XCOLOR','TOPON'], units: {}, sources: {admob: {on: false, appId: ''}, applovin: {on: false, appId: ''}, bigo: {on: false, appId: ''}, mobvista: {on: false, appId: '', appkey: ''}, fyber: {on: false, appId: ''}, appluck: {on: false}, okspin: {on: false}, monetrix: {on: false, appId: ''}, gameluck: {on: false}}, x: {}}; TYPES.forEach(t => state.x[t[2]] = {waterfall: [], bidding: []});
+    const FULLSCREEN_FORMATS = [['APP_OPEN', 'App Open'], ['REWARD', 'Rewarded'], ['INTERSTITIAL', 'Interstitial']];
+    const state = {platforms: {ADMOB: {on: false, priority: '', appId: ''}, MAX: {on: false, priority: '', appId: ''}, XCOLOR: {on: false, priority: ''}, TOPON: {on: false, priority: '', appId: '', appKey: ''}}, platformOrder: ['ADMOB','MAX','XCOLOR','TOPON'], units: {}, preload: {on: false, onInit: true, afterShow: true, foregroundOnly: true, retryOnFail: true, formats: ['APP_OPEN', 'REWARD', 'INTERSTITIAL']}, auctionFormats: [['APP_OPEN', '', false], ['REWARD', 100, true], ['INTERSTITIAL', 80, true]].map(([format, priority, enabled]) => ({format, priority, enabled})), sources: {admob: {on: false, appId: ''}, applovin: {on: false, appId: ''}, bigo: {on: false, appId: ''}, mobvista: {on: false, appId: '', appkey: ''}, fyber: {on: false, appId: ''}, appluck: {on: false}, okspin: {on: false}, monetrix: {on: false, appId: ''}, gameluck: {on: false}}, x: {}}; TYPES.forEach(t => state.x[t[2]] = {waterfall: [], bidding: []});
     let currentType = 'rewarded', currentMode = 'waterfall', unitType = 'APP_OPEN'; const $ = id => document.getElementById(id), toast = m => {const t = $('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200)};
     function sortPlatformOrder() {
       state.platformOrder.sort((a, b) => {
@@ -800,6 +881,38 @@
       const right = state.platforms[state.platformOrder[index + 1]]?.priority;
       const l = left === '' || left === undefined ? undefined : Number(left), r = right === '' || right === undefined ? undefined : Number(right);
       state.platforms[key].priority = l !== undefined && r !== undefined ? (l + r) / 2 : l !== undefined ? l - 10 : r !== undefined ? r + 10 : 100;
+    }
+    function renderPreload() {
+      $('preloadSwitch').classList.toggle('on', state.preload.on);
+      $('preloadForm').style.display = state.preload.on ? '' : 'none';
+      $('preloadOnInit').checked = state.preload.onInit;
+      $('preloadAfterShow').checked = state.preload.afterShow;
+      $('preloadForegroundOnly').checked = state.preload.foregroundOnly;
+      $('preloadRetryOnFail').checked = state.preload.retryOnFail;
+      document.querySelectorAll('.preload-format').forEach(input => { input.checked = state.preload.formats.includes(input.value) });
+    }
+    function renderAuctionFormats() {
+      const visible = $('strategy').value === 'FORMAT_AUCTION';
+      $('formatSection').style.display = visible ? '' : 'none';
+      if (!visible) return;
+      $('formatForm').innerHTML = FULLSCREEN_FORMATS.map(([format, label]) => {
+        const item = state.auctionFormats.find(x => x.format === format) || {format, priority: '', enabled: false};
+        return `<label class="format-row"><input type="checkbox" data-format-enabled="${format}" ${item.enabled ? 'checked' : ''}><span>${label} <small style="color:var(--muted)">${format}</small></span><input type="number" data-format-priority="${format}" value="${item.priority ?? ''}" placeholder="优先级"></label>`;
+      }).join('');
+      document.querySelectorAll('[data-format-enabled]').forEach(input => input.onchange = () => {
+        const format = input.dataset.formatEnabled;
+        let item = state.auctionFormats.find(x => x.format === format);
+        if (!item) { item = {format, priority: '', enabled: false}; state.auctionFormats.push(item) }
+        item.enabled = input.checked;
+        render();
+      });
+      document.querySelectorAll('[data-format-priority]').forEach(input => input.oninput = () => {
+        const format = input.dataset.formatPriority;
+        let item = state.auctionFormats.find(x => x.format === format);
+        if (!item) { item = {format, priority: '', enabled: false}; state.auctionFormats.push(item) }
+        item.priority = input.value;
+        render();
+      });
     }
     function renderPlatforms() {
       sortPlatformOrder();
@@ -818,18 +931,20 @@
     function renderSources() {$('sources').innerHTML = SOURCES.map(([key, name, fields], i) => {const s = state.sources[key] || {}; const fieldList = fields ? fields.split('|') : []; return `<div style="border-bottom:1px solid var(--line);padding:0 0 12px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;font-weight:800"><span><i class="dot ${i % 3 === 1 ? 'o' : i % 3 === 2 ? 'p' : ''}" style="display:inline-block;margin-right:7px"></i>${name}</span><button class="switch ${s.on ? 'on' : ''}" data-source-switch="${key}"><i></i></button></div>${fieldList.map(f => `<div class="field" style="margin-top:7px"><label>${f === 'appkey' ? 'App Key' : 'App ID'}</label><input data-s="${key}" data-f="${f}" value="${s[f] || ''}" placeholder="开启后填写" ${s.on ? '' : 'disabled'}></div>`).join('')}</div>`}).join(''); $('sourceCount').textContent = Object.values(state.sources).filter(s => s.on).length + ' 个已开启'; document.querySelectorAll('[data-source-switch]').forEach(b => b.onclick = () => {state.sources[b.dataset.sourceSwitch].on = !state.sources[b.dataset.sourceSwitch].on; renderSources(); render()}); document.querySelectorAll('[data-s]').forEach(i => i.oninput = () => {state.sources[i.dataset.s] ??= {on: false}; state.sources[i.dataset.s][i.dataset.f] = i.value; render()})}
     function renderXTabs() {$('xTypeTabs').innerHTML = TYPES.map(t => `<button class="tab ${t[2] === currentType ? 'active' : ''}" data-xt="${t[2]}">${t[1]}</button>`).join(''); document.querySelectorAll('[data-xt]').forEach(b => b.onclick = () => {currentType = b.dataset.xt; renderXTabs(); renderXTable()})}
     function renderXTable() {const rows = state.x[currentType][currentMode], activeSources = SOURCES.filter(s => state.sources[s[0]].on); if (!rows.length) {$('xTable').innerHTML = `<div class="empty">${activeSources.length ? '暂无配置，点击右上角“新增广告源”开始添加' : '请先在右侧开启至少一个 XColor 广告源，再新增广告源配置'}</div>`; return } $('xTable').innerHTML = `<table><thead><tr><th>排序</th><th>广告源</th>${currentMode === 'waterfall' ? '<th>eCPM *</th>' : ''}<th>广告位 ID *</th><th>Placement ID</th><th>${currentMode === 'waterfall' ? '状态' : '状态'}</th><th></th></tr></thead><tbody>${rows.map((r, i) => `<tr><td><span class="drag">⠿</span> ${i + 1}</td><td><select data-r="${i}" data-f="source" style="border:0;background:transparent;font-weight:700">${activeSources.map(s => `<option value="${s[0]}" ${s[0] === r[0] ? 'selected' : ''}>${s[1]}</option>`).join('')}</select></td>${currentMode === 'waterfall' ? `<td><input data-r="${i}" data-f="ecpm" type="number" min="0" step="0.01" value="${r[2]}" placeholder="必填" style="width:75px;border:0;border-bottom:1px solid var(--line);padding:5px;background:transparent"></td>` : ''}<td><input data-r="${i}" data-f="id" value="${r[1]}" placeholder="必填" style="border:0;border-bottom:1px solid var(--line);width:170px;padding:5px;background:transparent"></td><td><input data-r="${i}" data-f="placement" value="${r[3]}" placeholder="可选" style="border:0;border-bottom:1px solid var(--line);width:150px;padding:5px;background:transparent"></td><td><span class="tag">启用</span></td><td><button data-del="${i}" style="border:0;background:none;color:var(--muted)">×</button></td></tr>`).join('')}</tbody></table>`; document.querySelectorAll('[data-r]').forEach(i => i.oninput = () => {const r = state.x[currentType][currentMode][+i.dataset.r]; if (i.dataset.f === 'source') r[0] = i.value; else if (i.dataset.f === 'id') r[1] = i.value; else if (i.dataset.f === 'placement') r[3] = i.value; else r[2] = i.value; render()}); document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {state.x[currentType][currentMode].splice(+b.dataset.del, 1); renderXTable(); render()})}
-    function clean(v, keepEmptyObject = false) {if (Array.isArray(v)) return v.map(x => clean(x)).filter(x => x !== undefined); if (v && typeof v === 'object') {const o = {}; Object.entries(v).forEach(([k, x]) => {const c = clean(x, keepEmptyObject || k === 'sources'); if (c !== undefined && c !== '' && !(Array.isArray(c) && !c.length) && !(typeof c === 'object' && !Array.isArray(c) && !Object.keys(c).length && !(keepEmptyObject || k === 'sources'))) o[k] = c}); return o} return v === '' || v === undefined || v === null ? undefined : v}
+    function clean(v, keepEmptyObject = false) {if (Array.isArray(v)) return v.map(x => clean(x)).filter(x => x !== undefined); if (v && typeof v === 'object') {const o = {}; Object.entries(v).forEach(([k, x]) => {const c = clean(x, keepEmptyObject || k === 'sources'); if (c !== undefined && c !== '' && (!(Array.isArray(c) && !c.length) || k === 'formats') && !(typeof c === 'object' && !Array.isArray(c) && !Object.keys(c).length && !(keepEmptyObject || k === 'sources'))) o[k] = c}); return o} return v === '' || v === undefined || v === null ? undefined : v}
     function canonicalizeOutput(v) {if (Array.isArray(v)) return v.map(canonicalizeOutput); if (v && typeof v === 'object') {const o = {}; Object.entries(v).forEach(([k, x]) => {const key = /^appid$/i.test(k) ? 'appId' : /^appkey$/i.test(k) ? 'appKey' : k; o[key] = canonicalizeOutput(x)}); return o} return v}
-    function build() {const num = id => {const v = $(id).value.trim(); return v === '' ? undefined : Number(v)}, auction = num('auction'), out = {version: num('version'), strategyMode: $('strategy').value, timeout: {auctionMs: auction === undefined ? undefined : auction * 1000, waterfallMs: num('waterfallTimeout') === undefined ? undefined : num('waterfallTimeout') * 1000, biddingMs: num('biddingTimeout') === undefined ? undefined : num('biddingTimeout') * 1000}, mediations: [], adUnits: {}}; state.platformOrder.forEach(k => {const p = state.platforms[k]; if (p.on) {const m = {type: k, priority: p.priority === '' ? undefined : Number(p.priority)}; if (k !== 'XCOLOR') m.appId = p.appId || ''; if (k === 'TOPON') m.appKey = p.appKey || ''; out.mediations.push(m); if (k !== 'XCOLOR' && Object.keys(state.units[k] || {}).length) out.adUnits[k] = state.units[k]} }); if (state.platforms.XCOLOR.on) {out.xcolor = {sources: {}}; SOURCES.forEach(([k, , fields]) => {const s = state.sources[k]; if (s && s.on) {out.xcolor.sources[k] = {}; if (fields) fields.split('|').forEach(f => {if (s[f]) out.xcolor.sources[k][f] = s[f]})} }); TYPES.forEach(t => {const key = t[2], rows = mode => state.x[key][mode].filter(r => state.sources[r[0]]?.on && r[1]); out.xcolor[key] = {waterfall: {ad_id: rows('waterfall').map(r => {const o = {ad_source: r[0], id: r[1]}; if (r[2] !== '' && r[2] !== undefined) o.ecpm = Number(r[2]); if (r[3]) o.placementId = r[3]; return o})}, bidding: {ad_id: rows('bidding').map(r => {const o = {ad_source: r[0], id: r[1]}; if (r[3]) o.placementId = r[3]; return o})}}})} if ($('audioSwitch').classList.contains('on')) {const app = $('audioAppId').value.trim(), unit = $('audioUnit').value.trim(); if (app || unit) {out.Audio = {}; if (app) out.Audio.appId = app; if (unit) out.Audio.ad_id = [{adUnitId: unit, type: 'audio'}]} } return canonicalizeOutput(clean(out))}
+    function build() {const num = id => {const v = $(id).value.trim(); return v === '' ? undefined : Number(v)}, auction = num('auction'), out = {version: num('version'), strategyMode: $('strategy').value, timeout: {auctionMs: auction === undefined ? undefined : auction * 1000, waterfallMs: num('waterfallTimeout') === undefined ? undefined : num('waterfallTimeout') * 1000, biddingMs: num('biddingTimeout') === undefined ? undefined : num('biddingTimeout') * 1000}, mediations: [], adUnits: {}}; if (state.preload.on) out.preload = {onInit: state.preload.onInit, afterShow: state.preload.afterShow, foregroundOnly: state.preload.foregroundOnly, retryOnFail: state.preload.retryOnFail, formats: state.preload.formats}; if ($('strategy').value === 'FORMAT_AUCTION') out.formats = state.auctionFormats.filter(x => x.enabled).map(x => ({format: x.format, priority: x.priority === '' ? undefined : Number(x.priority)})); state.platformOrder.forEach(k => {const p = state.platforms[k]; if (p.on) {const m = {type: k, priority: p.priority === '' ? undefined : Number(p.priority)}; if (k !== 'XCOLOR') m.appId = p.appId || ''; if (k === 'TOPON') m.appKey = p.appKey || ''; out.mediations.push(m); if (k !== 'XCOLOR' && Object.keys(state.units[k] || {}).length) out.adUnits[k] = state.units[k]} }); if (state.platforms.XCOLOR.on) {out.xcolor = {sources: {}}; SOURCES.forEach(([k, , fields]) => {const s = state.sources[k]; if (s && s.on) {out.xcolor.sources[k] = {}; if (fields) fields.split('|').forEach(f => {if (s[f]) out.xcolor.sources[k][f] = s[f]})} }); TYPES.forEach(t => {const key = t[2], rows = mode => state.x[key][mode].filter(r => state.sources[r[0]]?.on && r[1]); out.xcolor[key] = {waterfall: {ad_id: rows('waterfall').map(r => {const o = {ad_source: r[0], id: r[1]}; if (r[2] !== '' && r[2] !== undefined) o.ecpm = Number(r[2]); if (r[3]) o.placementId = r[3]; return o})}, bidding: {ad_id: rows('bidding').map(r => {const o = {ad_source: r[0], id: r[1]}; if (r[3]) o.placementId = r[3]; return o})}}})} if ($('audioSwitch').classList.contains('on')) {const app = $('audioAppId').value.trim(), unit = $('audioUnit').value.trim(); if (app || unit) {out.Audio = {}; if (app) out.Audio.appId = app; if (unit) out.Audio.ad_id = [{adUnitId: unit, type: 'audio'}]} } return canonicalizeOutput(clean(out))}
     function render() {const json = JSON.stringify(build(), null, 2); $('jsonPreview').textContent = json; $('modalJson').textContent = json; $('validationText').textContent = '尚未校验'; $('metricPlatforms').innerHTML = Object.values(state.platforms).filter(p => p.on).length + ' <span style="font-size:12px;color:#94a5a1;font-weight:500">/ 4</span>'}
     function validate() {const o = build(), e = []; if (!o.mediations.length) e.push('至少启用一个聚合平台'); o.mediations.forEach(m => {if (!m.priority) e.push(m.type + ' 优先级不能为空'); if (m.type !== 'XCOLOR') {if (!m.appId) e.push(m.type + ' App ID 不能为空'); ['APP_OPEN','REWARD','INTERSTITIAL'].forEach(type => {if (!state.units[m.type]?.[type]?.trim()) e.push(m.type + ' ' + type + ' 广告位 ID 不能为空')})} if (m.type === 'TOPON' && !m.appKey) e.push('TOPON App Key 不能为空')}); if (state.platforms.XCOLOR.on) {SOURCES.forEach(([k, name, fields]) => {const s = state.sources[k]; if (s.on) fields.split('|').forEach(f => {if (!s[f]) e.push(name + ' ' + (f === 'appkey' ? 'App Key' : 'App ID') + ' 不能为空')})}); TYPES.forEach(t => {const key = t[2]; state.x[key].waterfall.forEach((r, i) => {if (state.sources[r[0]]?.on && !r[1]?.trim()) e.push(t[1] + ' 瀑布流第 ' + (i + 1) + ' 行广告位 ID 不能为空'); if (state.sources[r[0]]?.on && (r[2] === '' || r[2] === undefined || !Number.isFinite(Number(r[2])))) e.push(t[1] + ' 瀑布流第 ' + (i + 1) + ' 行 eCPM 不能为空')}); state.x[key].bidding.forEach((r, i) => {if (state.sources[r[0]]?.on && !r[1]?.trim()) e.push(t[1] + ' Bidding 第 ' + (i + 1) + ' 行广告位 ID 不能为空')})})} if ($('audioSwitch').classList.contains('on') && (!$('audioAppId').value.trim() || !$('audioUnit').value.trim())) e.push('Audio 开启后需填写 App ID 和广告位 ID'); $('metricStatus').textContent = e.length ? '有错误' : '校验通过'; $('metricHint').textContent = e.length ? e.length + ' 个错误' : '可以导出研发 JSON'; $('validationText').textContent = e.length ? e.join('；') : '✓ 校验通过：0 个错误'; $('formState').textContent = e.length ? '需修正' : '可导出'; toast(e.length ? '发现 ' + e.length + ' 个错误' : '校验通过，可以导出'); return !e.length}
     function download() {if (!validate()) return; const b = new Blob([JSON.stringify(build(), null, 2)], {type: 'application/json'}), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'ad-config.json'; a.click(); URL.revokeObjectURL(a.href); toast('ad-config.json 已下载')}; function copy() {if (!validate()) return; navigator.clipboard?.writeText(JSON.stringify(build(), null, 2)); toast('JSON 已复制')}
     function readAlias(obj, field) {if (!obj || typeof obj !== 'object') return ''; const aliases = field === 'appId' ? ['appId', 'appid', 'app_id', 'applicationId'] : field === 'appkey' ? ['appkey', 'appKey', 'app_key', 'key'] : [field]; const key = aliases.find(k => obj[k] !== undefined && obj[k] !== null); return key ? obj[key] : ''}
     function findKey(obj, wanted) {if (!obj || typeof obj !== 'object') return undefined; const key = Object.keys(obj).find(k => k.toLowerCase() === wanted.toLowerCase()); return key ? obj[key] : undefined}
     function importConfig(c) {const timeout = c.timeout || {}, auctionMs = timeout.auctionMs ?? timeout.formatAuctionMs ?? timeout.mediationAuctionMs; $('version').value = c.version ?? ''; const strategy = String(c.strategyMode || '').toUpperCase(); $('strategy').value = ['SINGLE', 'MULTI_MEDIATION', 'FORMAT_AUCTION'].includes(strategy) ? strategy : 'MULTI_MEDIATION'; $('auction').value = auctionMs ? auctionMs / 1000 : ''; $('waterfallTimeout').value = timeout.waterfallMs ? timeout.waterfallMs / 1000 : ''; $('biddingTimeout').value = timeout.biddingMs ? timeout.biddingMs / 1000 : ''; state.units = {}; const mediations = Array.isArray(c.mediations) ? c.mediations : [], importedOrder = mediations.map(x => String(x.type || '').toUpperCase()).filter(k => state.platforms[k]); state.platformOrder = [...importedOrder, ...PLATFORMS.map(p => p[0]).filter(k => !importedOrder.includes(k))]; PLATFORMS.forEach(([k]) => {const m = mediations.find(x => String(x.type || '').toUpperCase() === k), p = state.platforms[k]; p.on = !!m; p.priority = m?.priority ?? ''; p.appId = readAlias(m, 'appId'); p.appKey = readAlias(m, 'appKey') || readAlias(m, 'appkey'); const units = findKey(c.adUnits, k); if (k !== 'XCOLOR' && units) state.units[k] = {...units}}); const importedSources = c.xcolor?.sources || {}; SOURCES.forEach(([k, , fields]) => {const s = findKey(importedSources, k), target = state.sources[k]; target.on = !!s; if (fields) fields.split('|').forEach(f => target[f] = readAlias(s, f)); else Object.keys(target).filter(f => f !== 'on').forEach(f => delete target[f])}); const admobSource = state.sources.admob, admobMediation = state.platforms.ADMOB; if (admobSource.on && !admobSource.appId && admobMediation.appId) admobSource.appId = admobMediation.appId; TYPES.forEach(t => {const key = t[2], src = findKey(c.xcolor, key); state.x[key].waterfall = (src?.waterfall?.ad_id || []).map(r => [String(r.ad_source || '').toLowerCase(), r.id ?? r.adUnitId ?? '', r.ecpm ?? '', r.placementId || '']); state.x[key].bidding = (src?.bidding?.ad_id || []).map(r => [String(r.ad_source || '').toLowerCase(), r.id ?? r.adUnitId ?? '', r.ecpm ?? 0, r.placementId || ''])}); const a = c.Audio?.ad_id?.[0]; $('audioSwitch').classList.toggle('on', !!c.Audio); $('audioAppId').value = readAlias(c.Audio, 'appId'); $('audioUnit').value = a?.adUnitId ?? a?.id ?? ''; renderPlatforms(); renderUnits(); renderSources(); renderXTabs(); renderXTable(); render(); toast('JSON 已导入，可继续修改')}
-    function parseAndImport(text) {try {const parsed = JSON.parse(text); if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error(); importConfig(parsed); $('importModal').classList.remove('open')} catch (err) {toast('导入失败：请检查 JSON 格式')} }
+    function applyImportedAuxiliary(c) {const importedPreload = c.preload && typeof c.preload === 'object' ? c.preload : null; state.preload = {on: !!importedPreload, onInit: importedPreload?.onInit ?? true, afterShow: importedPreload?.afterShow ?? true, foregroundOnly: importedPreload?.foregroundOnly ?? true, retryOnFail: importedPreload?.retryOnFail ?? true, formats: Array.isArray(importedPreload?.formats) ? importedPreload.formats.map(x => String(x).toUpperCase()).filter(x => ['APP_OPEN', 'REWARD', 'INTERSTITIAL'].includes(x)) : ['APP_OPEN', 'REWARD', 'INTERSTITIAL']}; state.auctionFormats = [['APP_OPEN', '', false], ['REWARD', 100, true], ['INTERSTITIAL', 80, true]].map(([format, priority, enabled]) => ({format, priority, enabled})); if (Array.isArray(c.formats)) c.formats.forEach(item => {const format = String(item?.format || '').toUpperCase(), target = state.auctionFormats.find(x => x.format === format); if (target) {target.enabled = true; target.priority = item.priority ?? ''}})}
+    function bindAuxiliaryControls() {renderPreload(); renderAuctionFormats(); $('strategy').onchange = () => {renderAuctionFormats(); render()}; $('preloadSwitch').onclick = () => {state.preload.on = !state.preload.on; renderPreload(); render()}; [['preloadOnInit', 'onInit'], ['preloadAfterShow', 'afterShow'], ['preloadForegroundOnly', 'foregroundOnly'], ['preloadRetryOnFail', 'retryOnFail']].forEach(([id, key]) => $(id).onchange = e => {state.preload[key] = e.target.checked; render()}); document.querySelectorAll('.preload-format').forEach(input => input.onchange = () => {state.preload.formats = [...document.querySelectorAll('.preload-format:checked')].map(x => x.value); render()})}
+    function parseAndImport(text) {try {const parsed = JSON.parse(text); if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error(); applyImportedAuxiliary(parsed); importConfig(parsed); renderPreload(); renderAuctionFormats(); $('importModal').classList.remove('open')} catch (err) {toast('导入失败：请检查 JSON 格式')} }
     function init() {renderPlatforms(); renderUnits(); renderSources(); renderXTabs(); renderXTable(); render(); document.querySelectorAll('#xModeTabs .tab').forEach(b => b.onclick = () => {currentMode = b.dataset.mode; document.querySelectorAll('#xModeTabs .tab').forEach(x => x.classList.remove('active')); b.classList.add('active'); renderXTable()}); $('addXRow').onclick = () => {const first = SOURCES.find(s => state.sources[s[0]].on); if (!first) return toast('请先开启至少一个 XColor 广告源'); state.x[currentType][currentMode].push([first[0], '', currentMode === 'waterfall' ? '' : 0, '']); renderXTable(); toast('已新增一行广告源')}; $('validateBtn').onclick = validate; $('copyBtn').onclick = copy; $('downloadBtn').onclick = download; $('previewBtn').onclick = () => {$('modal').classList.add('open')}; $('closeModal').onclick = () => {$('modal').classList.remove('open')}; $('modal').onclick = e => {if (e.target.id === 'modal') e.currentTarget.classList.remove('open')}; $('resetBtn').onclick = () => location.reload(); $('audioSwitch').onclick = () => {$('audioSwitch').classList.toggle('on'); render()}; $('importBtn').onclick = () => {$('importText').value = ''; $('importModal').classList.add('open')}; $('closeImportModal').onclick = () => {$('importModal').classList.remove('open')}; $('importModal').onclick = e => {if (e.target.id === 'importModal') e.currentTarget.classList.remove('open')}; $('chooseFileBtn').onclick = () => $('fileInput').click(); $('parseTextBtn').onclick = () => parseAndImport($('importText').value); $('fileInput').onchange = e => {const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => parseAndImport(r.result); r.readAsText(f); e.target.value = ''}}
-    init();
+    init(); bindAuxiliaryControls();
   </script>
 </body>
 
