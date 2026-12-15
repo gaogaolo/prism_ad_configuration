@@ -10,7 +10,7 @@
 - Supports optional root `readiness.readyRatio` configuration (default `0.5` when enabled), with import/export support and validation limited to the documented `0`–`1` range.
 - Supports importing either a local JSON file or a pasted JSON string, editing the parsed values, and exporting JSON.
 - Empty values and empty arrays are omitted from exported JSON except meaningful `preload.formats`/root `formats` empty arrays; intentionally enabled XColor sources with no credential fields are retained as `{}`.
-- Enabled mediation platforms require App ID/App Key as applicable and App Open, Rewarded, and Interstitial ad unit IDs before export.
+- Enabled mediation platforms require App ID/App Key as applicable and Rewarded and Interstitial ad unit IDs before export; App Open is also required for `ADMOB` and `MAX`, and optional for `TOPON`.
 - Platform cards are ordered by priority descending; dragging a card updates its priority between adjacent cards.
 
 ## XColor export contract
@@ -22,7 +22,7 @@
 - Bidding rows export `ad_source`, canonical `id`, and optional `placementId`.
 - Imports accept both canonical `id` and legacy `adUnitId`; exports use `id`.
 - Bidding rows do not export `ecpm`.
-- Timeout exports use canonical `auctionMs`; imports also accept legacy `formatAuctionMs` and `mediationAuctionMs`.
+- Timeout exports use canonical `auctionMs` (default `15000`, i.e. 15s); imports also accept legacy `formatAuctionMs` and `mediationAuctionMs`.
 - Imported credential aliases such as `appid`/`app_id` are normalized to `appId` on export.
 
 ## Deployment
